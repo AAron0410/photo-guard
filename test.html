@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Photo Guard — 本地對抗測試</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .test-section { margin-bottom: 1.5rem; }
+    .test-upload { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .test-upload input[type="file"] { max-width: 100%; }
+    .preview-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+    @media (max-width: 600px) { .preview-row { grid-template-columns: 1fr; } }
+    .preview-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .preview-box h3 { margin: 0; padding: 0.75rem 1rem; font-size: 0.95rem; border-bottom: 1px solid var(--border); }
+    .preview-box img, .preview-box canvas { width: 100%; display: block; background: var(--bg); }
+    .results-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+    @media (max-width: 600px) { .results-row { grid-template-columns: 1fr; } }
+    .result-list { padding: 0.75rem 1rem; font-size: 0.9rem; }
+    .result-list li { margin: 0.25rem 0; display: flex; justify-content: space-between; gap: 1rem; }
+    .result-list .prob { color: var(--muted); }
+    .summary-box { margin-top: 1rem; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+    .summary-box strong { color: var(--accent); }
+    .status-msg { padding: 0.75rem; border-radius: 8px; margin: 0.5rem 0; font-size: 0.9rem; }
+    .status-msg.loading { background: rgba(108, 138, 255, 0.15); color: var(--accent); }
+    .status-msg.done { background: rgba(74, 222, 128, 0.15); color: var(--success); }
+    .status-msg.err { background: rgba(248, 113, 113, 0.15); color: #f87171; }
+    .btn-run { margin-top: 0.5rem; }
+    .pose-section { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+    .pose-section h2 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+    .pose-stats { margin: 0.5rem 1rem; font-size: 0.85rem; color: var(--muted); }
+    .pose-caveat { margin: 0.5rem 0 1rem; padding: 0.6rem 0.8rem; font-size: 0.85rem; background: rgba(255, 193, 7, 0.12); border-radius: 6px; color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>Photo Guard 本地對抗測試</h1>
+      <p class="tagline">使用瀏覽器內建的 AI 視覺模型（MobileNet）對「原圖」與「保護後」圖片辨識，比較結果以評估保護效果。不需上傳、無免費額度限制。</p>
+    </header>
+
+    <section class="test-section">
+      <div class="test-upload">
+        <input type="file" id="testFile" accept="image/*" />
+        <button type="button" class="btn btn-primary" id="runTest">執行對抗測試</button>
+      </div>
+      <p class="limit-hint">請選擇一張測試用圖片後點擊「執行對抗測試」。首次執行會下載約 5MB 的 MobileNet 與約 3MB 的 MoveNet 姿態模型。</p>
+    </section>
+
+    <div id="statusBox"></div>
+
+    <div class="preview-row" id="previewRow" hidden>
+      <div class="preview-box">
+        <h3>原始圖</h3>
+        <img id="previewOriginal" alt="原始圖" />
+      </div>
+      <div class="preview-box">
+        <h3>保護後</h3>
+        <canvas id="previewProtected"></canvas>
+      </div>
+    </div>
+
+    <div class="results-row" id="resultsRow" hidden>
+      <div class="preview-box">
+        <h3>原始圖 — AI 辨識結果（Top 5）</h3>
+        <ol class="result-list" id="resultOriginal"></ol>
+      </div>
+      <div class="preview-box">
+        <h3>保護後 — AI 辨識結果（Top 5）</h3>
+        <ol class="result-list" id="resultProtected"></ol>
+      </div>
+    </div>
+
+    <div class="summary-box" id="summaryBox" hidden></div>
+
+    <section class="test-section pose-section" id="poseSection">
+      <h2>關節擾動模擬對抗</h2>
+      <p class="tagline">使用 MoveNet 姿態估計比較「原圖」與「保護後」的關鍵點檢測結果，評估關節擾動是否干擾 AI 對人體姿態的判斷。</p>
+      <p class="pose-caveat">MoveNet 為單人模型，每張圖只會輸出一組關鍵點。若場景複雜（例如有人＋樓梯扶手），模型有時會鎖定到背景或物體而非人物，導致左側關鍵點看起來「對不到人」；此時左右兩邊偵測的可能是不同目標，比較僅供參考。建議使用人物清晰、背景單純的照片。</p>
+      <div class="preview-row" id="posePreviewRow" hidden>
+        <div class="preview-box">
+          <h3>原始圖 — 關鍵點</h3>
+          <canvas id="poseCanvasOriginal"></canvas>
+          <p class="pose-stats" id="poseStatsOriginal"></p>
+        </div>
+        <div class="preview-box">
+          <h3>保護後 — 關鍵點</h3>
+          <canvas id="poseCanvasProtected"></canvas>
+          <p class="pose-stats" id="poseStatsProtected"></p>
+        </div>
+      </div>
+      <div class="summary-box" id="poseSummaryBox" hidden></div>
+    </section>
+
+    <footer class="footer">
+      <p><a href="index.html">← 回 Photo Guard 主頁</a></p>
+      <p>本頁使用 TensorFlow.js MobileNet 與 MoveNet 姿態估計在本地辨識圖片與關鍵點，不傳送任何資料至外部。</p>
+    </footer>
+  </div>
+
+  <div class="watermark" aria-hidden="true">Made by A.A.</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
+  <script src="js/photoGuard.js"></script>
+  <script src="js/adversarial-test.js"></script>
+  <script src="js/protect.js"></script>
+</body>
+</html>

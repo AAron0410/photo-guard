@@ -1,0 +1,10 @@
+# Cursor / IDE
+.specstory/
+.cursorindexingignore
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Optional
+node_modules/

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Photo Guard — 本地照片防 AI 竄改</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>Photo Guard</h1>
+      <p class="tagline">在瀏覽器本地為照片加上防 AI 竄改保護，照片絕不離開您的裝置</p>
+    </header>
+
+    <section class="privacy-notice">
+      <strong>隱私承諾</strong>：所有處理均在您裝置內完成，我們不儲存、不上傳任何照片。
+    </section>
+
+    <section class="upload-section">
+      <div class="upload-zone" id="uploadZone" role="button" tabindex="0">
+        <input type="file" id="fileInput" accept="image/*" multiple hidden />
+        <span class="upload-text">點擊或拖曳照片到這裡</span>
+        <span class="upload-hint">最多 20 張，支援 JPG、PNG、WebP 等</span>
+      </div>
+      <p class="limit-hint" id="limitHint"></p>
+      <div class="download-all-row" id="downloadAllRow" hidden>
+        <button type="button" class="btn btn-primary" id="downloadAllBtn">一鍵下載全部</button>
+      </div>
+    </section>
+
+    <section class="content-section">
+      <div class="grid" id="photoGrid"></div>
+    </section>
+
+    <footer class="footer">
+      <p><a href="test.html">本地對抗測試</a> — 用瀏覽器內建 AI 辨識比較「原圖 vs 保護後」效果，無免費額度限制。</p>
+      <p>技術靈感來自 MIT Photo Guard：以肉眼難以察覺的像素擾動干擾 AI 圖像編輯與換臉等竄改。</p>
+    </footer>
+  </div>
+
+  <div class="watermark" aria-hidden="true">Made by A.A.</div>
+
+  <script src="js/photoGuard.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/protect.js"></script>
+</body>
+</html>
